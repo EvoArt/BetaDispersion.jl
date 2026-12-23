@@ -1,7 +1,7 @@
 name = "BetaDispersion"
 uuid = "203aa2a0-0be6-11ec-2d81-e1345fdb5ee1"
 authors = ["Arthur Newbury"]
-version = "0.2.0"
+version = "0.2.1"
 
 [deps]
 Distances = "b4f34e82-e78d-54a5-968a-f98e89d6e8f7"

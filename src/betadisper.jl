@@ -123,6 +123,28 @@ function _dblcen(x)
     return y .- mean(y; dims=2)
 end
 
+# The smallest c >= 0 for which d + c is Euclidean, i.e. for which the centred
+# matrix G1 + 2c G2 + (c^2 / 2) (I - 11'/n) has no negative eigenvalue. For any
+# unit v orthogonal to 1, the c at which v's quadratic form reaches zero is a
+# lower bound, so stepping to the bound of the most negative eigenvector climbs
+# to c. It is the largest real eigenvalue of the 2n x 2n matrix of Cailliez
+# (1983), found from symmetric matrices only.
+function _cailliez(G1, G2)
+    n = size(G1, 1)
+    J = Matrix(1.0I, n, n) .- 1 / n
+    c = 0.0
+    for _ in 1:100
+        F = eigen(Symmetric(G1 .+ 2c .* G2 .+ (c^2 / 2) .* J))
+        F.values[1] < 0 || break
+        v = F.vectors[:, 1]
+        a, b = dot(v, G1 * v), dot(v, G2 * v)
+        next = -2b + sqrt(max(4b^2 - 2a, 0.0))
+        next > c * (1 + 4eps()) || break
+        c = next
+    end
+    return c
+end
+
 # vegan's addLingoes / addCailliez
 function _additive_constant(d, add)
     (add === false || add === nothing) && return d
@@ -136,9 +158,7 @@ function _additive_constant(d, add)
     elseif add === :cailliez
         G1 = _dblcen(-d .^ 2 ./ 2)
         G2 = _dblcen(-d ./ 2)
-        M = [zeros(n, n) 2G1; -Matrix(1.0I, n, n) -4G2]
-        ac = maximum(real.(eigvals(M)))
-        return ifelse.(off, d .+ ac, 0.0)
+        return ifelse.(off, d .+ _cailliez(G1, G2), 0.0)
     end
     throw(ArgumentError("add must be false, true, :lingoes or :cailliez, got $add"))
 end
